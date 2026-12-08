@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#05060a">
+<title>نزال الأبطال 🥊</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #05060a; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; color: #eee; touch-action: none; user-select: none; }
+  #c { position: fixed; inset: 0; }
+  .overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 30%, #1a2138 0%, #05060a 70%); z-index: 10; text-align: center; padding: 20px; }
+  .hidden { display: none !important; }
+  h1 { font-size: 44px; margin: 0 0 6px; color: #d4af37; text-shadow: 0 3px 18px rgba(212,175,55,.35); }
+  .sub { color: #9aa4bd; margin-bottom: 26px; font-size: 15px; }
+  button { font-family: inherit; cursor: pointer; border: 0; border-radius: 14px; font-size: 20px; font-weight: bold; color: #0c0e14; background: linear-gradient(180deg, #f0c94a, #cfa32a); padding: 15px 34px; margin: 7px; box-shadow: 0 5px 22px rgba(212,175,55,.3); min-width: 250px; }
+  button:active { transform: scale(.96); }
+  button.ghost { background: #1c2333; color: #cfd8ea; box-shadow: none; }
+  button:disabled { opacity: .5; }
+  .cards { display: flex; gap: 12px; margin: 14px 0 22px; }
+  .card { width: 104px; padding: 14px 6px; border-radius: 14px; background: #141a2c; border: 3px solid transparent; cursor: pointer; }
+  .card.sel { border-color: #d4af37; background: #1d2438; }
+  .card .sw { width: 54px; height: 54px; border-radius: 50%; margin: 0 auto 8px; border: 3px solid #000; }
+  .card b { font-size: 16px; }
+  #code { font-size: 46px; letter-spacing: 14px; color: #d4af37; font-weight: bold; margin: 12px 0; padding-right: 14px; }
+  input { font-family: inherit; font-size: 30px; letter-spacing: 10px; text-align: center; width: 210px; padding: 10px; border-radius: 12px; border: 2px solid #d4af37; background: #0d1120; color: #fff; text-transform: uppercase; }
+  #hud { position: fixed; top: 0; left: 0; right: 0; z-index: 5; padding: 10px 12px; direction: ltr; }
+  .bar-row { display: flex; align-items: center; gap: 8px; }
+  .bar { flex: 1; height: 16px; background: #222a3d; border-radius: 8px; overflow: hidden; border: 1px solid #000; }
+  .bar > div { height: 100%; transition: width .18s; }
+  .hp > div { background: linear-gradient(90deg, #e33, #f66); }
+  .st { height: 8px; margin-top: 3px; }
+  .st > div { background: linear-gradient(90deg, #2a4, #6e6); }
+  .p2 .hp > div { background: linear-gradient(270deg, #36d, #69f); }
+  .p2 .st > div { background: linear-gradient(270deg, #2a4, #6e6); }
+  .pname { font-size: 13px; font-weight: bold; width: 64px; color: #fff; text-shadow: 0 1px 3px #000; direction: rtl; }
+  #timer { position: absolute; left: 50%; transform: translateX(-50%); top: 8px; background: #10141f; border: 2px solid #d4af37; color: #fff; border-radius: 10px; padding: 4px 12px; font-size: 20px; font-weight: bold; min-width: 74px; text-align: center; }
+  #round { font-size: 11px; color: #d4af37; }
+  #center { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 8; pointer-events: none; }
+  #center div { font-size: 64px; font-weight: bold; color: #d4af37; text-shadow: 0 4px 26px #000; }
+  #hint { position: fixed; bottom: 8px; left: 0; right: 0; text-align: center; color: #7c86a0; font-size: 12px; z-index: 5; }
+  #stick { position: fixed; width: 120px; height: 120px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); background: rgba(255,255,255,.06); z-index: 6; display: none; }
+  #nub { position: absolute; width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,.35); left: 36px; top: 36px; }
+  #netstat { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 6; color: #8f9; font-size: 13px; text-shadow: 0 1px 2px #000; }
+</style>
+</head>
+<body>
+<div id="c"></div>
+
+<div id="loading" class="hidden" style="position:fixed;top:40%;left:0;right:0;text-align:center;font:bold 26px Tahoma;color:#d4af37;text-shadow:0 2px 8px #000;z-index:50">بيحمّل…</div>
+<div id="hud" class="hidden">
+  <div class="bar-row p1">
+    <span class="pname" id="n1">أنت</span>
+    <div class="bar hp"><div id="hp1" style="width:100%"></div></div>
+    <div style="width:90px"></div>
+    <div class="bar hp p2" style="display:none"></div>
+    <span style="width:0"></span>
+    <div class="bar hp"><div id="hp2" style="width:100%"></div></div>
+    <span class="pname" id="n2" style="text-align:left">الخصم</span>
+  </div>
+  <div class="bar-row">
+    <span class="pname"></span>
+    <div class="bar st"><div id="st1" style="width:100%"></div></div>
+    <div style="width:90px"></div>
+    <div class="bar st p2"><div id="st2" style="width:100%"></div></div>
+    <span class="pname"></span>
+  </div>
+  <div id="timer"><div id="clock">1:00</div><div id="round">الجولة 1</div></div>
+</div>
+<div id="netstat"></div>
+<div id="center"><div id="centertext"></div></div>
+<div id="hint" class="hidden">يسار الشاشة: حركة • يمين الشاشة: دوس = ضربة، سحب جانبي = هوك، سحب لفوق = أبركت، سحب لتحت = مراوغة، ضغطة مطولة = دفاع</div>
+<div id="stick"><div id="nub"></div></div>
+
+<div id="menu" class="overlay">
+  <h1>🥊 نزال الأبطال</h1>
+  <div class="sub">لعبة ملاكمة أونلاين — العب ضد صاحبك أو أخوك، أو تحدَّ الكمبيوتر</div>
+  <button id="bAi">🤖 ضد الكمبيوتر</button><br>
+  <button id="bHost">🌐 استضافة ماتش أونلاين</button><br>
+  <button id="bJoin" class="ghost">🔗 دخول ماتش بكود</button>
+</div>
+
+<div id="pick" class="overlay hidden">
+  <h1 style="font-size:30px">اختار مقاتلك</h1>
+  <div class="cards">
+    <div class="card sel" data-d="pharaoh"><div class="sw" style="background:linear-gradient(135deg,#c58a5a 55%,#11131a 55%)"></div><b>الفرعون</b></div>
+    <div class="card" data-d="falcon"><div class="sw" style="background:linear-gradient(135deg,#7a4a2b 55%,#0e5c3a 55%)"></div><b>الصقر</b></div>
+    <div class="card" data-d="tiger"><div class="sw" style="background:linear-gradient(135deg,#e8b98d 55%,#8f1414 55%)"></div><b>النمر</b></div>
+  </div>
+  <button id="bGo">يلا بينا 🥊</button>
+</div>
+
+<div id="lobby" class="overlay hidden">
+  <h1 style="font-size:26px">ابعت الكود ده لصاحبك</h1>
+  <div id="code">....</div>
+  <div class="sub" id="lobbymsg">مستني الخصم يدخل…</div>
+</div>
+
+<div id="joinbox" class="overlay hidden">
+  <h1 style="font-size:26px">اكتب كود الماتش</h1>
+  <input id="codein" maxlength="4" placeholder="ABCD"><br>
+  <button id="bConnect">دخول</button><br>
+  <button id="bBack" class="ghost">رجوع</button>
+  <div class="sub" id="joinmsg"></div>
+</div>
+
+<div id="result" class="overlay hidden">
+  <h1 id="restitle">فزت! 🏆</h1>
+  <div class="sub" id="ressub"></div>
+  <button id="bAgain">ماتش تاني</button>
+</div>
+
+<script src="./lib/peerjs.min.js"></script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
+<script type="module">
+import { Game, loadFighterAssets } from './js/game.js';
+import * as NET from './js/net.js';
+import * as SFX from './js/audio.js';
+import { DESIGNS } from './js/boxer.js';
+
+const $ = id => document.getElementById(id);
+const show = id => { ['menu','pick','lobby','joinbox','result'].forEach(x => $(x).classList.add('hidden')); if (id) $(id).classList.remove('hidden'); };
+
+let design = 'pharaoh';
+let mode = 'ai';
+let game = null;
+let net = null;
+
+const ui = {
+  bars(me, opp) {
+    $('hp1').style.width = me.hp + '%'; $('st1').style.width = me.stam + '%';
+    $('hp2').style.width = opp.hp + '%'; $('st2').style.width = opp.stam + '%';
+  },
+  timer(t, r) {
+    const s = Math.max(0, Math.ceil(t));
+    $('clock').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+    $('round').textContent = 'الجولة ' + r;
+  },
+  showRound(r) { centerText('الجولة ' + r); },
+  showFight() { centerText('اقتتل! 🥊'); setTimeout(() => centerText(''), 800); },
+  showResult(kind, iWon) {
+    $('hud').classList.add('hidden'); $('hint').classList.add('hidden'); $('netstat').textContent = '';
+    $('restitle').textContent = iWon ? 'فزت! 🏆' : 'خسرت 😤';
+    $('ressub').textContent = kind === 'knockout' ? (iWon ? 'ضربة قاضية نظيفة!' : 'اتضربت قاضية… الماتش الجاي أحسن') : 'انتهت الجولات — القرار بالنقاط';
+    show('result');
+  },
+};
+let ctTimer = null;
+function centerText(t) { $('centertext').textContent = t; }
+
+document.querySelectorAll('.card').forEach(c => c.onclick = () => {
+  document.querySelectorAll('.card').forEach(x => x.classList.remove('sel'));
+  c.classList.add('sel'); design = c.dataset.d;
+});
+
+$('bAi').onclick = () => { mode = 'ai'; show('pick'); };
+$('bHost').onclick = () => { mode = 'host'; show('pick'); };
+$('bJoin').onclick = () => { mode = 'guest'; show('joinbox'); };
+$('bBack').onclick = () => show('menu');
+$('bAgain').onclick = () => location.reload();
+
+$('bGo').onclick = () => {
+  SFX.initAudio();
+  if (mode === 'ai') { startGame('ai', design, design === 'falcon' ? 'pharaoh' : 'falcon'); }
+  else if (mode === 'host') {
+    show('lobby');
+    const code = NET.makeCode();
+    $('code').textContent = code;
+    net = NET.hostRoom(code, {
+      onGuestJoined() { $('lobbymsg').textContent = 'صاحبك دخل! بيختار مقاتله…'; },
+      onData(d) {
+        if (d.t === 'pick') {
+          $('n2').textContent = DESIGNS[d.d]?.name || 'الخصم';
+          startGame('host', design, d.d);
+        } else if (d.t === 'in' && game) game.onGuestInput(d);
+      },
+      onClose() { $('netstat').textContent = '⚠️ الخصم خرج'; },
+      onError(e) { $('lobbymsg').textContent = 'مشكلة في الاتصال: ' + e.type + ' — جرب كود تاني'; },
+    });
+  }
+};
+
+$('bConnect').onclick = () => {
+  const code = $('codein').value.trim().toUpperCase();
+  if (code.length !== 4) { $('joinmsg').textContent = 'الكود 4 حروف'; return; }
+  SFX.initAudio();
+  $('joinmsg').textContent = 'بدخل…';
+  net = NET.joinRoom(code, {
+    onConnected() {
+      NET.send(net, { t: 'pick', d: design });
+      show(null);
+      $('joinmsg').textContent = '';
+      startGame('guest', design, 'pharaoh'); // opp design comes in snapshots visually same
+      $('netstat').textContent = '🟢 متصل';
+    },
+    onData(d) { if (d.t === 's' && game) game.applySnapshot(d.s); },
+    onClose() { $('netstat').textContent = '⚠️ الاتصال اتقطع'; },
+    onError(e) { $('joinmsg').textContent = 'مفيش ماتش بالكود ده (' + e.type + ')'; },
+  });
+};
+
+let assetsPromise = null;
+function startGame(m, d1, d2) {
+  show(null);
+  const ld = $('loading');
+  if (ld) { ld.classList.remove('hidden'); ld.textContent = 'بيحمّل المقاتلين…'; }
+  if (!assetsPromise) assetsPromise = loadFighterAssets((n, i, total) => {
+    if (ld) ld.textContent = 'بيحمّل الحركات ' + i + '/' + total + '…';
+  });
+  assetsPromise.then(() => {
+    if (ld) ld.classList.add('hidden');
+    reallyStart(m, d1, d2);
+  }).catch(e => { if (ld) ld.textContent = 'مشكلة في التحميل — حاول تاني'; console.error(e); });
+}
+function reallyStart(m, d1, d2) {
+  $('hud').classList.remove('hidden'); $('hint').classList.remove('hidden');
+  $('n1').textContent = DESIGNS[d1]?.name || 'أنت';
+  if (m === 'ai') $('n2').textContent = DESIGNS[d2]?.name || 'الكمبيوتر';
+  if (!game) { game = new Game($('c'), ui); window.__game = game; }
+  game.start(m, d1, d2, net);
+  if (m === 'guest') game.phase = 'waiting';
+}
+
+// ---------- input: joystick (left half) + gestures (right half) ----------
+const stick = $('stick'), nub = $('nub');
+let moveId = null, moveCenter = null, moveVec = [0, 0];
+let gId = null, gStart = null, gHoldTimer = null, gBlock = false;
+
+function curInput() { return { move: moveVec, block: gBlock }; }
+
+document.addEventListener('touchstart', e => {
+  if (!game) return;
+  for (const t of e.changedTouches) {
+    if (t.clientX < innerWidth / 2 && moveId === null) {
+      moveId = t.identifier; moveCenter = [t.clientX, t.clientY];
+      stick.style.display = 'block';
+      stick.style.left = (t.clientX - 60) + 'px'; stick.style.top = (t.clientY - 60) + 'px';
+    } else if (t.clientX >= innerWidth / 2 && gId === null) {
+      gId = t.identifier; gStart = [t.clientX, t.clientY, performance.now()];
+      gHoldTimer = setTimeout(() => { gBlock = true; game.localInput({ move: moveVec, block: true }); }, 260);
+    }
+  }
+  e.preventDefault();
+}, { passive: false });
+
+document.addEventListener('touchmove', e => {
+  if (!game) return;
+  for (const t of e.changedTouches) {
+    if (t.identifier === moveId) {
+      let dx = (t.clientX - moveCenter[0]) / 46, dy = (t.clientY - moveCenter[1]) / 46;
+      const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; }
+      moveVec = [dx, dy];
+      nub.style.left = (36 + dx * 34) + 'px'; nub.style.top = (36 + dy * 34) + 'px';
+      game.localInput(curInput());
+    }
+  }
+  e.preventDefault();
+}, { passive: false });
+
+document.addEventListener('touchend', e => {
+  if (!game) return;
+  for (const t of e.changedTouches) {
+    if (t.identifier === moveId) {
+      moveId = null; moveVec = [0, 0]; stick.style.display = 'none';
+      nub.style.left = '36px'; nub.style.top = '36px';
+      game.localInput(curInput());
+    } else if (t.identifier === gId) {
+      clearTimeout(gHoldTimer);
+      if (gBlock) { gBlock = false; game.localInput(curInput()); }
+      else {
+        const dx = t.clientX - gStart[0], dy = t.clientY - gStart[1];
+        const adx = Math.abs(dx), ady = Math.abs(dy);
+        if (Math.max(adx, ady) < 24) game.localInput({ move: moveVec, block: false, punch: dx < 0 ? 'jab' : 'cross' });
+        else if (adx > ady) game.localInput({ move: moveVec, block: false, punch: 'hook' });
+        else if (dy < 0) game.localInput({ move: moveVec, block: false, punch: 'upper' });
+        else game.localInput({ move: moveVec, block: false, dodge: dx < 0 ? -1 : 1 });
+      }
+      gId = null;
+    }
+  }
+  e.preventDefault();
+}, { passive: false });
+
+// keyboard (testing / desktop)
+const keys = {};
+addEventListener('keydown', e => { keys[e.code] = true; kb(); });
+addEventListener('keyup', e => { keys[e.code] = false; kb(); });
+function kb() {
+  if (!game) return;
+  const mv = [(keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0), (keys.KeyS ? 1 : 0) - (keys.KeyW ? 1 : 0)];
+  const inp = { move: mv, block: !!keys.Space };
+  if (keys.KeyJ) { keys.KeyJ = false; inp.punch = 'jab'; }
+  if (keys.KeyK) { keys.KeyK = false; inp.punch = 'cross'; }
+  if (keys.KeyL) { keys.KeyL = false; inp.punch = 'hook'; }
+  if (keys.KeyU) { keys.KeyU = false; inp.punch = 'upper'; }
+  if (keys.ShiftLeft) { keys.ShiftLeft = false; inp.dodge = 1; }
+  game.localInput(inp);
+}
+
+// guest: stream inputs to host continuously
+setInterval(() => { if (game && mode === 'guest' && net) game.localInput(curInput()); }, 50);
+
+// test hook: ?auto=pharaoh starts an AI fight instantly
+const auto = new URLSearchParams(location.search).get('auto');
+if (auto) { mode = 'ai'; design = DESIGNS[auto] ? auto : 'pharaoh'; startGame('ai', design, design === 'falcon' ? 'pharaoh' : 'falcon'); }
+
+// test hook: __step(n) advances the sim n frames at 60fps, rendering only the last
+window.__step = n => {
+  if (!game) return;
+  const rr = game.renderer.render.bind(game.renderer);
+  game.renderer.render = () => {};
+  for (let i = 0; i < n - 1; i++) game.update(1 / 60);
+  game.renderer.render = rr;
+  game.update(1 / 60);
+};
+// main loop
+const testSpeed = +(new URLSearchParams(location.search).get('speed') || 1);
+let last = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (game) {
+    if (testSpeed > 1) {
+      const rr = game.renderer.render.bind(game.renderer);
+      game.renderer.render = () => {};
+      for (let i = 0; i < testSpeed - 1; i++) game.update(1 / 60);
+      game.renderer.render = rr;
+      game.update(1 / 60);
+    } else game.update(dt);
+  }
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
