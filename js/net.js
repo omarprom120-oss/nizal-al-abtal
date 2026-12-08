@@ -2,6 +2,15 @@
 // Room code = 4 letters; peer id = 'omarboxing-' + code.
 const PREFIX = 'omarboxing-v1-';
 
+// ICE servers: Google STUN + free Open Relay TURN (needed when a player is
+// behind a symmetric/carrier NAT, e.g. Egyptian mobile data).
+const ICE = [
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+  { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+  { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
+];
+
 export function makeCode() {
   const abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   let s = '';
@@ -10,7 +19,7 @@ export function makeCode() {
 }
 
 export function hostRoom(code, callbacks) {
-  const peer = new Peer(PREFIX + code, { debug: 0 });
+  const peer = new Peer(PREFIX + code, { debug: 0, config: { iceServers: ICE } });
   const state = { peer, conn: null };
   peer.on('open', () => callbacks.onOpen && callbacks.onOpen(code));
   peer.on('connection', (conn) => {
@@ -25,7 +34,7 @@ export function hostRoom(code, callbacks) {
 }
 
 export function joinRoom(code, callbacks) {
-  const peer = new Peer({ debug: 0 });
+  const peer = new Peer({ debug: 0, config: { iceServers: ICE } });
   const state = { peer, conn: null };
   peer.on('open', () => {
     const conn = peer.connect(PREFIX + code, { reliable: true });
